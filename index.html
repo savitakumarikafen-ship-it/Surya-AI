@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Surya AI</title>
+<meta name="theme-color" content="#14102A">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dusk:#14102A;
+    --dusk2:#221A3E;
+    --panel:#2A2150;
+    --orange:#FF7A45;
+    --gold:#FFC24B;
+    --cloud:#F2ECE4;
+    --lavender:#A79BD1;
+    --lavender-dim:#6F6396;
+    --danger:#FF6B6B;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Inter',sans-serif;
+    background:var(--dusk);
+    color:var(--cloud);
+    overflow:hidden;
+  }
+  #app{position:fixed; inset:0; display:flex; flex-direction:column;}
+
+  /* ---------- SPLASH ---------- */
+  #splash{
+    position:fixed; inset:0; z-index:100;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+    background:linear-gradient(180deg, #0C0920 0%, #1B1440 45%, #3A2359 75%, #5C3562 100%);
+    transition:opacity .6s ease, visibility .6s ease;
+  }
+  #splash.hide{opacity:0; visibility:hidden; pointer-events:none;}
+  .sky-glow{
+    position:absolute; left:50%; bottom:28%;
+    width:520px; height:520px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,194,75,.55) 0%, rgba(255,122,69,.18) 45%, rgba(255,122,69,0) 70%);
+    transform:translate(-50%,50%) scale(.6);
+    opacity:0;
+    animation:glowIn 2.4s ease forwards .2s;
+  }
+  @keyframes glowIn{ to{ opacity:1; transform:translate(-50%,50%) scale(1);} }
+  .sun{
+    position:absolute; left:50%; bottom:26%;
+    width:120px; height:120px; border-radius:50%;
+    background:linear-gradient(180deg, var(--gold), var(--orange));
+    transform:translate(-50%, 140px);
+    box-shadow:0 0 60px 10px rgba(255,166,60,.6);
+    animation:rise 2.2s cubic-bezier(.22,.9,.32,1) forwards .3s;
+  }
+  @keyframes rise{ to{ transform:translate(-50%, 40px); } }
+  .rays{
+    position:absolute; left:50%; bottom:26%; width:260px; height:260px;
+    transform:translate(-50%, 40px);
+    opacity:0; animation:fadeIn 1s ease forwards 1.6s;
+  }
+  .rays::before, .rays::after{
+    content:''; position:absolute; inset:0;
+    background:repeating-conic-gradient(from 0deg, rgba(255,194,75,.35) 0deg 4deg, transparent 4deg 18deg);
+    border-radius:50%;
+    animation:spin 18s linear infinite;
+  }
+  .rays::after{ animation-duration:26s; animation-direction:reverse; opacity:.5;}
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+  @keyframes fadeIn{ to{opacity:1;} }
+  .mountains{
+    position:absolute; left:0; right:0; bottom:0; height:34%;
+    background:
+      polygon-fallback,
+      linear-gradient(180deg, transparent, var(--dusk) 92%);
+  }
+  .mtn{position:absolute; bottom:0; width:100%; height:100%;}
+  .mtn svg{width:100%; height:100%; display:block;}
+  .brand{
+    position:absolute; bottom:9%; left:0; right:0; text-align:center;
+    opacity:0; animation:fadeIn .8s ease forwards 1.9s;
+  }
+  .brand h1{
+    font-family:'Sora',sans-serif; font-weight:800; font-size:34px; margin:0;
+    letter-spacing:.5px;
+    background:linear-gradient(90deg, var(--gold), var(--cloud));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand p{margin:6px 0 0; font-size:13px; color:var(--lavender); letter-spacing:1.5px; text-transform:uppercase;}
+  .brand .om{font-size:20px; margin-right:6px;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex; align-items:center; gap:10px;
+    padding:14px 16px calc(14px + env(safe-area-inset-top,0px));
+    padding-top:calc(14px + env(safe-area-inset-top,0px));
+    background:linear-gradient(180deg, var(--dusk2), rgba(34,26,62,.9));
+    border-bottom:1px solid rgba(255,194,75,.12);
+    flex-shrink:0; z-index:5;
+  }
+  .logo-mark{
+    width:36px; height:36px; border-radius:50%;
+    background:linear-gradient(180deg, var(--gold), var(--orange));
+    box-shadow:0 0 16px rgba(255,166,60,.5);
+    flex-shrink:0;
+  }
+  header h2{font-family:'Sora',sans-serif; font-size:17px; margin:0; font-weight:700; flex:1;}
+  header .sub{font-size:11px; color:var(--lavender); display:block; font-weight:500;}
+  .icon-btn{
+    width:38px; height:38px; border-radius:12px; border:none;
+    background:rgba(255,255,255,.06); color:var(--cloud);
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; cursor:pointer; flex-shrink:0;
+  }
+  .icon-btn:active{background:rgba(255,255,255,.14);}
+
+  /* ---------- CHAT ---------- */
+  #chat{
+    flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .empty-state{
+    margin:auto; text-align:center; color:var(--lavender-dim); padding:0 30px;
+  }
+  .empty-state .em{font-size:40px; display:block; margin-bottom:10px;}
+  .empty-state h3{color:var(--lavender); font-family:'Sora',sans-serif; margin:0 0 6px;}
+  .msg{max-width:82%; display:flex; flex-direction:column; gap:6px; animation:pop .25s ease;}
+  @keyframes pop{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .msg.user{align-self:flex-end; align-items:flex-end;}
+  .msg.assistant{align-self:flex-start; align-items:flex-start;}
+  .bubble{
+    padding:11px 14px; border-radius:var(--radius); font-size:15px; line-height:1.5;
+    white-space:pre-wrap; word-wrap:break-word;
+  }
+  .msg.user .bubble{
+    background:linear-gradient(135deg, var(--orange), #E85C3A);
+    border-bottom-right-radius:6px; color:#fff;
+  }
+  .msg.assistant .bubble{
+    background:var(--panel);
+    border-bottom-left-radius:6px;
+  }
+  .msg img.attach{max-width:220px; border-radius:14px; display:block;}
+  .msg .meta{font-size:10px; color:var(--lavender-dim); padding:0 4px;}
+  .typing{display:flex; gap:4px; padding:6px 4px;}
+  .typing span{width:6px; height:6px; border-radius:50%; background:var(--gold); animation:blink 1.2s infinite ease-in-out;}
+  .typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.25; transform:scale(.8);} 40%{opacity:1; transform:scale(1);}}
+
+  /* ---------- COMPOSER ---------- */
+  #composer{
+    flex-shrink:0; padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));
+    background:var(--dusk2); border-top:1px solid rgba(255,194,75,.12);
+  }
+  #attach-preview{display:none; padding:8px 4px; align-items:center; gap:8px;}
+  #attach-preview.show{display:flex;}
+  #attach-preview img{width:52px; height:52px; object-fit:cover; border-radius:10px;}
+  #attach-preview .rm{margin-left:auto; background:none; border:none; color:var(--danger); font-size:20px; cursor:pointer;}
+  .row{display:flex; align-items:flex-end; gap:8px;}
+  #input-wrap{
+    flex:1; display:flex; align-items:flex-end; gap:6px;
+    background:rgba(255,255,255,.06); border-radius:22px; padding:6px 8px 6px 12px;
+    border:1px solid rgba(255,255,255,.05);
+  }
+  #textbox{
+    flex:1; background:none; border:none; outline:none; resize:none;
+    color:var(--cloud); font-family:'Inter',sans-serif; font-size:15px; max-height:110px; padding:6px 0;
+  }
+  #textbox::placeholder{color:var(--lavender-dim);}
+  .round-btn{
+    width:40px; height:40px; border-radius:50%; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  }
+  .send-btn{background:linear-gradient(135deg, var(--gold), var(--orange)); color:#1b1230;}
+  .send-btn:disabled{opacity:.4;}
+  .ghost-btn{background:rgba(255,255,255,.06); color:var(--cloud);}
+  #imagegen-btn{background:rgba(255,194,75,.14); color:var(--gold);}
+
+  /* ---------- EMOJI PANEL ---------- */
+  #emoji-panel{
+    display:none; grid-template-columns:repeat(8, 1fr); gap:4px;
+    background:var(--panel); padding:10px; border-radius:14px; margin:8px 4px 0; max-height:160px; overflow-y:auto;
+  }
+  #emoji-panel.show{display:grid;}
+  #emoji-panel button{background:none; border:none; font-size:22px; padding:6px; border-radius:8px; cursor:pointer;}
+  #emoji-panel button:active{background:rgba(255,255,255,.1);}
+
+  /* ---------- MODAL (settings) ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(10,7,25,.72); z-index:50;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--dusk2); width:100%; max-width:480px; border-radius:22px 22px 0 0;
+    padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px)); max-height:82vh; overflow-y:auto;
+    animation:slideUp .28s ease;
+  }
+  @keyframes slideUp{ from{transform:translateY(30px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+  .modal h3{font-family:'Sora',sans-serif; margin:0 0 4px;}
+  .modal p.hint{color:var(--lavender); font-size:12.5px; margin:0 0 14px; line-height:1.5;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; color:var(--lavender); margin-bottom:6px; font-weight:600;}
+  .field input{
+    width:100%; padding:11px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.1);
+    background:rgba(255,255,255,.05); color:var(--cloud); font-size:14px; outline:none;
+  }
+  .field input:focus{border-color:var(--gold);}
+  .modal-actions{display:flex; gap:10px; margin-top:6px;}
+  .btn-primary{flex:1; padding:13px; border-radius:14px; border:none; background:linear-gradient(135deg,var(--gold),var(--orange)); color:#1b1230; font-weight:700; font-size:14px; cursor:pointer;}
+  .btn-secondary{padding:13px 18px; border-radius:14px; border:1px solid rgba(255,255,255,.12); background:none; color:var(--cloud); font-size:14px; cursor:pointer;}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,194,75,.3); border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="sky-glow"></div>
+  <div class="rays"></div>
+  <div class="sun"></div>
+  <div class="mountains">
+    <div class="mtn">
+      <svg viewBox="0 0 400 100" preserveAspectRatio="none">
+        <polygon points="0,100 0,55 60,30 130,60 190,25 260,58 320,35 400,60 400,100" fill="#241B42"/>
+        <polygon points="0,100 0,75 90,50 170,78 250,48 330,72 400,55 400,100" fill="#1A1436"/>
+      </svg>
+    </div>
+  </div>
+  <div class="brand">
+    <h1><span class="om">☀️</span>Surya AI</h1>
+    <p>Your Everyday AI Companion</p>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo-mark"></div>
+    <h2>Surya AI<span class="sub">Chat &amp; Image Studio</span></h2>
+    <button class="icon-btn" id="clear-btn" title="New chat">🗑️</button>
+    <button class="icon-btn" id="settings-btn" title="Settings">⚙️</button>
+  </header>
+
+  <div id="chat">
+    <div class="empty-state" id="empty-state">
+      <span class="em">☀️</span>
+      <h3>Namaste! I'm Surya AI</h3>
+      <p>Ask me anything, attach a photo, or generate an image with the 🍌 Nano Banana model.</p>
+    </div>
+  </div>
+
+  <div id="composer">
+    <div id="attach-preview">
+      <img id="preview-img" src="" alt="attached image">
+      <span id="preview-name" style="font-size:12px; color:var(--lavender);"></span>
+      <button class="rm" id="remove-attach">✕</button>
+    </div>
+    <div id="emoji-panel"></div>
+    <div class="row">
+      <button class="round-btn ghost-btn" id="emoji-btn" title="Emoji">😊</button>
+      <button class="round-btn ghost-btn" id="attach-btn" title="Attach image">📎</button>
+      <div id="input-wrap">
+        <textarea id="textbox" rows="1" placeholder="Message Surya AI..."></textarea>
+      </div>
+      <button class="round-btn" id="imagegen-btn" title="Generate image with Nano Banana">🍌</button>
+      <button class="round-btn send-btn" id="send-btn" title="Send">➤</button>
+    </div>
+    <input type="file" id="file-input" accept="image/*" style="display:none;">
+  </div>
+</div>
+
+<div class="modal-overlay" id="settings-overlay">
+  <div class="modal">
+    <h3>⚙️ Settings</h3>
+    <p class="hint">
+      Chat works out of the box when this app runs inside a Claude preview. If you host this app on your own
+      domain (to install it as a real phone app), add your own API keys below so chat and image generation
+      keep working. Keys are stored only on this device.
+    </p>
+    <div class="field">
+      <label>Anthropic API key (optional — for self-hosted chat)</label>
+      <input type="password" id="anthropic-key" placeholder="sk-ant-...">
+    </div>
+    <div class="field">
+      <label>Google AI (Gemini "Nano Banana") API key — required for image generation</label>
+      <input type="password" id="gemini-key" placeholder="AIza...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="settings-close">Close</button>
+      <button class="btn-primary" id="settings-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMOJIS = ["😀","😂","😍","😊","😉","😎","🤔","😢","😭","😡","🥳","👍","👎","🙏","👏","🔥","❤️","💛","✨","🎉","☀️","🌙","⭐","🍌","🖼️","📷","💡","🚀","🌸","🌈"];
+const chatEl = document.getElementById('chat');
+const emptyState = document.getElementById('empty-state');
+const textbox = document.getElementById('textbox');
+const sendBtn = document.getElementById('send-btn');
+const emojiBtn = document.getElementById('emoji-btn');
+const emojiPanel = document.getElementById('emoji-panel');
+const attachBtn = document.getElementById('attach-btn');
+const fileInput = document.getElementById('file-input');
+const attachPreview = document.getElementById('attach-preview');
+const previewImg = document.getElementById('preview-img');
+const previewName = document.getElementById('preview-name');
+const removeAttach = document.getElementById('remove-attach');
+const imagegenBtn = document.getElementById('imagegen-btn');
+const settingsBtn = document.getElementById('settings-btn');
+const settingsOverlay = document.getElementById('settings-overlay');
+const settingsClose = document.getElementById('settings-close');
+const settingsSave = document.getElementById('settings-save');
+const anthropicKeyInput = document.getElementById('anthropic-key');
+const geminiKeyInput = document.getElementById('gemini-key');
+const clearBtn = document.getElementById('clear-btn');
+
+let pendingImage = null; // {dataUrl, mediaType}
+let history = [];
+
+function safeLocalStorage(){
+  try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }catch(e){ return false; }
+}
+const HAS_STORAGE = safeLocalStorage();
+
+function loadState(){
+  if(!HAS_STORAGE) return;
+  try{
+    const raw = localStorage.getItem('surya_history');
+    if(raw) history = JSON.parse(raw);
+    anthropicKeyInput.value = localStorage.getItem('surya_anthropic_key') || '';
+    geminiKeyInput.value = localStorage.getItem('surya_gemini_key') || '';
+  }catch(e){}
+}
+function saveHistory(){
+  if(!HAS_STORAGE) return;
+  try{ localStorage.setItem('surya_history', JSON.stringify(history)); }catch(e){
+    // likely quota exceeded due to images — drop oldest
+    if(history.length > 4){ history.splice(0, history.length - 4); saveHistory(); }
+  }
+}
+
+// ---------- Emoji panel ----------
+EMOJIS.forEach(e=>{
+  const b = document.createElement('button');
+  b.textContent = e;
+  b.onclick = ()=>{ insertAtCursor(textbox, e); };
+  emojiPanel.appendChild(b);
+});
+emojiBtn.onclick = ()=> emojiPanel.classList.toggle('show');
+function insertAtCursor(el, text){
+  const start = el.selectionStart, end = el.selectionEnd;
+  el.value = el.value.slice(0,start) + text + el.value.slice(end);
+  el.selectionStart = el.selectionEnd = start + text.length;
+  el.focus();
+  autoGrow();
+}
+
+// ---------- Textarea autosize ----------
+function autoGrow(){
+  textbox.style.height = 'auto';
+  textbox.style.height = Math.min(textbox.scrollHeight, 110) + 'px';
+}
+textbox.addEventListener('input', autoGrow);
+textbox.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
+});
+
+// ---------- Attach image ----------
+attachBtn.onclick = ()=> fileInput.click();
+fileInput.onchange = ()=>{
+  const f = fileInput.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    pendingImage = { dataUrl: reader.result, mediaType: f.type, name: f.name };
+    previewImg.src = reader.result;
+    previewName.textContent = f.name;
+    attachPreview.classList.add('show');
+  };
+  reader.readAsDataURL(f);
+};
+removeAttach.onclick = ()=>{
+  pendingImage = null; fileInput.value = '';
+  attachPreview.classList.remove('show');
+};
+
+// ---------- Render ----------
+function renderAll(){
+  chatEl.innerHTML = '';
+  if(history.length === 0){ chatEl.appendChild(emptyState); return; }
+  history.forEach(renderMsg);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function renderMsg(m){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + m.role;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  if(m.image){
+    const img = document.createElement('img');
+    img.className = 'attach';
+    img.src = m.image;
+    bubble.appendChild(img);
+    if(m.text){
+      const p = document.createElement('div');
+      p.style.marginTop = '8px';
+      p.textContent = m.text;
+      bubble.appendChild(p);
+    }
+  } else {
+    bubble.textContent = m.text;
+  }
+  wrap.appendChild(bubble);
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = m.time || '';
+  wrap.appendChild(meta);
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function nowStr(){
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+function pushMsg(msg){
+  history.push(msg);
+  saveHistory();
+  renderMsg(msg);
+  if(emptyState.parentNode) emptyState.remove();
+}
+
+function showTyping(){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg assistant';
+  wrap.id = 'typing-indicator';
+  wrap.innerHTML = '<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function hideTyping(){
+  const t = document.getElementById('typing-indicator');
+  if(t) t.remove();
+}
+
+// ---------- Send message (chat) ----------
+async function handleSend(){
+  const text = textbox.value.trim();
+  if(!text && !pendingImage) return;
+  emojiPanel.classList.remove('show');
+
+  const userMsg = { role:'user', text, time: nowStr() };
+  if(pendingImage) userMsg.image = pendingImage.dataUrl;
+  pushMsg(userMsg);
+
+  const imgToSend = pendingImage;
+  textbox.value = ''; autoGrow();
+  pendingImage = null; fileInput.value = ''; attachPreview.classList.remove('show');
+  sendBtn.disabled = true;
+  showTyping();
+
+  try{
+    const reply = await callClaude(text, imgToSend);
+    hideTyping();
+    pushMsg({ role:'assistant', text: reply, time: nowStr() });
+  }catch(err){
+    hideTyping();
+    pushMsg({ role:'assistant', text: '⚠️ Something went wrong: ' + err.message, time: nowStr() });
+  }finally{
+    sendBtn.disabled = false;
+  }
+}
+sendBtn.onclick = handleSend;
+
+function buildAnthropicContent(text, image){
+  const content = [];
+  if(image){
+    content.push({
+      type:'image',
+      source:{ type:'base64', media_type: image.mediaType, data: image.dataUrl.split(',')[1] }
+    });
+  }
+  content.push({ type:'text', text: text || 'Describe this image.' });
+  return content;
+}
+
+async function callClaude(text, image){
+  const recentHistory = history.slice(-16, -1).map(m=>{
+    if(m.image){
+      return { role: m.role, content: buildAnthropicContent(m.text, { mediaType: m.image.split(';')[0].split(':')[1], dataUrl: m.image }) };
+    }
+    return { role: m.role, content: m.text };
+  });
+  const userContent = buildAnthropicContent(text, image);
+
+  const key = HAS_STORAGE ? localStorage.getItem('surya_anthropic_key') : '';
+  const headers = { 'Content-Type': 'application/json' };
+  if(key) headers['x-api-key'] = key;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers,
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      system: "You are Surya AI, a warm, friendly, conversational assistant. Keep replies natural and helpful, use emoji occasionally where it fits, and always reply in English unless the user writes in another language.",
+      messages: [...recentHistory, { role:'user', content: userContent }]
+    })
+  });
+  if(!response.ok){
+    throw new Error('API request failed (' + response.status + '). Add your own Anthropic API key in Settings if you are self-hosting this app.');
+  }
+  const data = await response.json();
+  const textBlock = (data.content || []).find(b => b.type === 'text');
+  return textBlock ? textBlock.text : "I couldn't generate a reply.";
+}
+
+// ---------- Nano Banana image generation ----------
+imagegenBtn.onclick = async ()=>{
+  const prompt = textbox.value.trim();
+  if(!prompt){
+    textbox.placeholder = 'Type what image to generate, then tap 🍌';
+    textbox.focus();
+    return;
+  }
+  const key = HAS_STORAGE ? localStorage.getItem('surya_gemini_key') : '';
+  if(!key){
+    settingsOverlay.classList.add('show');
+    pushMsg({ role:'assistant', text:'🍌 To generate images with Nano Banana, add your Google AI (Gemini) API key in Settings first.', time: nowStr() });
+    return;
+  }
+
+  pushMsg({ role:'user', text: '🍌 Generate image: ' + prompt, time: nowStr() });
+  textbox.value = ''; autoGrow();
+  showTyping();
+  imagegenBtn.disabled = true;
+
+  try{
+    const imageDataUrl = await callNanoBanana(prompt, key);
+    hideTyping();
+    pushMsg({ role:'assistant', text:'', image: imageDataUrl, time: nowStr() });
+  }catch(err){
+    hideTyping();
+    pushMsg({ role:'assistant', text: '⚠️ Image generation failed: ' + err.message, time: nowStr() });
+  }finally{
+    imagegenBtn.disabled = false;
+  }
+};
+
+async function callNanoBanana(prompt, key){
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=' + key;
+  const response = await fetch(url, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }]
+    })
+  });
+  if(!response.ok){
+    throw new Error('Gemini request failed (' + response.status + '). Check your API key in Settings.');
+  }
+  const data = await response.json();
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const imgPart = parts.find(p => p.inlineData || p.inline_data);
+  const inline = imgPart && (imgPart.inlineData || imgPart.inline_data);
+  if(!inline) throw new Error('No image returned by the model.');
+  return 'data:' + inline.mimeType + ';base64,' + inline.data;
+}
+
+// ---------- Settings ----------
+settingsBtn.onclick = ()=> settingsOverlay.classList.add('show');
+settingsClose.onclick = ()=> settingsOverlay.classList.remove('show');
+settingsOverlay.onclick = (e)=>{ if(e.target === settingsOverlay) settingsOverlay.classList.remove('show'); };
+settingsSave.onclick = ()=>{
+  if(HAS_STORAGE){
+    localStorage.setItem('surya_anthropic_key', anthropicKeyInput.value.trim());
+    localStorage.setItem('surya_gemini_key', geminiKeyInput.value.trim());
+  }
+  settingsOverlay.classList.remove('show');
+};
+
+// ---------- Clear chat ----------
+clearBtn.onclick = ()=>{
+  if(!confirm('Start a new chat? This clears the current conversation.')) return;
+  history = [];
+  saveHistory();
+  renderAll();
+};
+
+// ---------- Splash ----------
+window.addEventListener('load', ()=>{
+  loadState();
+  renderAll();
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('hide');
+  }, 2600);
+});
+
+// ---------- PWA service worker ----------
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
